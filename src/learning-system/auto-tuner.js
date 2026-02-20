@@ -176,7 +176,7 @@ class AutoTuner {
     tunedStrategy.metadata = {
       ...tunedStrategy.metadata,
       lastTuned: Date.now(),
-      tuningVersion: (tunedStrategy.metadata.tuningVersion || 0) + 1,
+      tuningVersion: ((tunedStrategy.metadata && tunedStrategy.metadata.tuningVersion) || 0) + 1,
       tuningRecommendations: recommendations
     };
     

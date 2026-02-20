@@ -1,59 +1,71 @@
 /**
  * Mission Control - Quant Trading System
- * Main entry point with security sandbox
+ * Main entry point
  */
 require('dotenv').config();
 
-// Initialize security sandbox first
-const SecuritySandbox = require('./security/sandbox');
-const securityConfig = require('./config/security.config');
-const sandbox = new SecuritySandbox(securityConfig);
-
-// Enable security measures
-sandbox.enableFilesystemRestrictions();
-sandbox.enableNetworkRestrictions();
-sandbox.enableEnvironmentProtection();
-
 const MarketAnalyzer = require('./market-analysis/market-analyzer');
 const StrategyFactory = require('./strategy-factory');
+const OrderExecutor = require('./execution-network/order-executor');
+const AutoTuner = require('./learning-system/auto-tuner');
+const WebServer = require('./web/server');
 
 async function main() {
-  console.log('🛡️  Starting Mission Control Quant Trading System with Security Sandbox...');
+  console.log('🚀 Starting Mission Control Quant Trading System...');
   
   try {
-    // Initialize market analysis engine
+    // Initialize core modules
     const analyzer = new MarketAnalyzer();
-    
-    // Initialize strategy factory
     const strategyFactory = new StrategyFactory(require('./config/strategy-factory.config'));
     
-    console.log('✅ Market Analysis Engine initialized');
-    console.log('✅ Strategy Factory initialized');
-    console.log('✅ Security Sandbox active');
+    // Mock exchange connectors for order executor
+    const mockConnectors = {};
+    const orderExecutor = new OrderExecutor(
+      require('./config/execution-network.config'), 
+      mockConnectors
+    );
     
-    // Example usage
-    // const analysis = await analyzer.analyzeSymbol('BTC/USDT', '1h');
-    // const templates = strategyFactory.getStrategyTemplates();
-    // console.log('Available strategy templates:', templates);
+    const autoTuner = new AutoTuner(
+      require('./config/learning-system.config'),
+      { analyzePerformance: () => ({}) },
+      { getPrediction: () => ({}) }
+    );
+    
+    console.log('✅ Core modules initialized');
+    
+    // Initialize web server
+    const webServer = new WebServer(
+      require('./config/index'),
+      analyzer,
+      strategyFactory,
+      orderExecutor,
+      autoTuner
+    );
+    
+    // Start web server
+    webServer.start();
+    
+    console.log('✅ Web server started');
     
     // Graceful shutdown handler
     process.on('SIGINT', async () => {
       console.log('\n🛑 Shutting down Mission Control...');
       await analyzer.shutdown();
-      sandbox.disableSecurityMeasures();
+      await orderExecutor.shutdown();
+      webServer.shutdown();
       process.exit(0);
     });
     
     process.on('SIGTERM', async () => {
       console.log('\n🛑 Shutting down Mission Control...');
       await analyzer.shutdown();
-      sandbox.disableSecurityMeasures();
+      await orderExecutor.shutdown();
+      webServer.shutdown();
       process.exit(0);
     });
     
   } catch (error) {
     console.error('❌ Fatal error:', error.message);
-    sandbox.disableSecurityMeasures();
     process.exit(1);
   }
 }
@@ -65,5 +77,7 @@ if (require.main === module) {
 module.exports = {
   MarketAnalyzer,
   StrategyFactory,
-  SecuritySandbox
+  OrderExecutor,
+  AutoTuner,
+  WebServer
 };

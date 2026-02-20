@@ -1,44 +1,39 @@
 /**
  * Main Configuration
- * Central configuration for the entire Mission Control system
  */
-const path = require('path');
+const marketAnalysisConfig = require('./market-analysis.config');
+const strategyFactoryConfig = require('./strategy-factory.config');
+const executionNetworkConfig = require('./execution-network.config');
+const learningSystemConfig = require('./learning-system.config');
+const securityConfig = require('./security.config');
 
-// Load environment variables
-require('dotenv').config();
-
-const config = {
-  // Market Analysis Configuration
-  marketAnalysis: require('./market-analysis.config'),
-  
-  // Strategy Factory Configuration  
-  strategyFactory: require('./strategy-factory.config'),
-  
-  // Execution Network Configuration
-  executionNetwork: require('./execution-network.config'),
-  
-  // Learning System Configuration
-  learningSystem: require('./learning-system.config'),
-  
-  // Security Configuration
-  security: require('./security.config'),
-  
-  // Application settings
-  app: {
-    name: 'Mission Control Quant Trading System',
-    version: '1.0.0',
-    environment: process.env.NODE_ENV || 'development',
-    port: parseInt(process.env.PORT) || 3000,
-    logLevel: process.env.LOG_LEVEL || 'info'
+module.exports = {
+  marketAnalysis: marketAnalysisConfig,
+  strategyFactory: strategyFactoryConfig,
+  executionNetwork: executionNetworkConfig,
+  learningSystem: learningSystemConfig,
+  security: securityConfig,
+  web: {
+    port: process.env.PORT || 3000,
+    allowedOrigins: ['http://localhost:3000', 'http://localhost:8080'],
+    rateLimit: {
+      windowMs: 15 * 60 * 1000, // 15 minutes
+      max: 100 // limit each IP to 100 requests per windowMs
+    }
   },
-  
-  // Risk management defaults
-  defaultRiskSettings: {
-    maxPositionSize: 0.1,
-    maxDailyLoss: 0.02,
-    stopLossPercentage: 5,
-    correlationLimit: 0.8
+  // API keys (loaded from environment variables)
+  exchanges: {
+    binance: {
+      apiKey: process.env.BINANCE_API_KEY,
+      apiSecret: process.env.BINANCE_API_SECRET
+    },
+    bybit: {
+      apiKey: process.env.BYBIT_API_KEY,
+      apiSecret: process.env.BYBIT_API_SECRET
+    },
+    okx: {
+      apiKey: process.env.OKX_API_KEY,
+      apiSecret: process.env.OKX_API_SECRET
+    }
   }
 };
-
-module.exports = config;
