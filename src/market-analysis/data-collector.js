@@ -5,14 +5,59 @@
 const axios = require('axios');
 const WebSocket = require('ws');
 const { EventEmitter } = require('events');
+const securityConfig = require('../config/security.config');
 
 class DataCollector extends EventEmitter {
   constructor(config) {
     super();
     this.config = config;
+    this.securityConfig = securityConfig;
     this.clients = new Map();
     this.subscribers = new Set();
+    this.allowedDomains = new Set([
+      'api.binance.com',
+      'api.bybit.com', 
+      'www.okx.com',
+      'stream.binance.com',
+      'stream.bybit.com',
+      'ws.okx.com'
+    ]);
     this.initializeClients();
+  }
+
+  // Validate URL before making requests
+  validateUrl(url) {
+    try {
+      const parsedUrl = new URL(url);
+      if (!this.allowedDomains.has(parsedUrl.hostname)) {
+        throw new Error(`Domain not allowed: ${parsedUrl.hostname}`);
+      }
+      if (parsedUrl.protocol !== 'https:') {
+        throw new Error('Only HTTPS connections allowed');
+      }
+      return true;
+    } catch (error) {
+      console.error('URL validation failed:', error.message);
+      throw new Error('Invalid or unsafe URL');
+    }
+  }
+
+  // Secure HTTP client with validation
+  createSecureClient(baseURL) {
+    this.validateUrl(baseURL);
+    
+    return axios.create({
+      baseURL: baseURL,
+      timeout: this.securityConfig.network.timeoutMs,
+      headers: {
+        'User-Agent': 'MissionControl-Quant/1.0',
+        'Accept': 'application/json'
+      },
+      maxRedirects: 0, // Prevent redirects
+      validateStatus: (status) => {
+        return status >= 200 && status < 300; // Only accept successful responses
+      }
+    });
   }
 
   initializeClients() {

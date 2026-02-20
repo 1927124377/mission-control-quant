@@ -4,6 +4,7 @@
  */
 const _ = require('lodash');
 const EventEmitter = require('events');
+const { validateOrderSecurity } = require('../security/sandbox');
 
 class OrderExecutor extends EventEmitter {
   constructor(config, exchangeConnectors) {
@@ -12,6 +13,9 @@ class OrderExecutor extends EventEmitter {
     this.exchangeConnectors = exchangeConnectors;
     this.activeOrders = new Map();
     this.executionHistory = [];
+    
+    // Initialize security sandbox
+    this.securityEnabled = config.security?.enabled || false;
   }
 
   /**
